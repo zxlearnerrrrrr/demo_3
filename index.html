@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>霓虹贪吃蛇</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0f172a;
+      --panel-bg: rgba(15, 23, 42, 0.55);
+      --panel-border: rgba(148, 163, 184, 0.28);
+      --ink: #e2e8f0;
+      --ink-soft: #94a3b8;
+      --cyan-1: #22d3ee;
+      --cyan-2: #06b6d4;
+      --fuchsia-1: #d946ef;
+      --fuchsia-2: #a21caf;
+      --screen-1: #111c34;
+      --screen-2: #0d1426;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: "Outfit", "Segoe UI", sans-serif;
+      background: var(--bg-base);
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 1rem;
+    }
+
+    .bg-orb {
+      position: fixed;
+      width: min(46vw, 560px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      filter: blur(72px);
+      z-index: -1;
+      opacity: 0.6;
+      animation: drift 16s ease-in-out infinite;
+    }
+
+    .orb-cyan {
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.85), rgba(34, 211, 238, 0.06) 72%);
+      top: -10%;
+      left: -8%;
+    }
+
+    .orb-fuchsia {
+      background: radial-gradient(circle, rgba(217, 70, 239, 0.85), rgba(217, 70, 239, 0.07) 72%);
+      right: -10%;
+      bottom: -12%;
+      animation-delay: -8s;
+    }
+
+    @keyframes drift {
+      0%,
+      100% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(20px, -24px, 0) scale(1.08);
+      }
+    }
+
+    .app-shell {
+      width: min(780px, 100%);
+      margin: 0 auto;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        0 24px 70px rgba(2, 8, 23, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 1.1rem 1.2rem 1.2rem;
+    }
+
+    .panel-header h1 {
+      margin: 0;
+      line-height: 1.1;
+      font-size: clamp(2rem, 4.8vw, 3rem);
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, var(--cyan-1), var(--fuchsia-1));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .panel-header p {
+      margin: 0.5rem 0 0;
+      color: var(--ink-soft);
+      font-size: 0.98rem;
+    }
+
+    .stats {
+      margin-top: 0.95rem;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.7rem;
+    }
+
+    .stat-item {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 0.6rem 0.7rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1rem;
+    }
+
+    .label {
+      color: var(--ink-soft);
+    }
+
+    .canvas-frame {
+      margin-top: 0.95rem;
+      padding: 2px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.9), rgba(217, 70, 239, 0.72));
+      box-shadow:
+        0 0 0 1px rgba(148, 163, 184, 0.22),
+        0 16px 44px rgba(14, 116, 144, 0.28);
+    }
+
+    .canvas-frame.hit-shake {
+      animation: gameover-shake 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+
+    @keyframes gameover-shake {
+      0%,
+      100% {
+        transform: translate3d(0, 0, 0);
+      }
+      15% {
+        transform: translate3d(-12px, 0, 0);
+      }
+      30% {
+        transform: translate3d(11px, 0, 0);
+      }
+      45% {
+        transform: translate3d(-8px, 0, 0);
+      }
+      60% {
+        transform: translate3d(7px, 0, 0);
+      }
+      75% {
+        transform: translate3d(-4px, 0, 0);
+      }
+      90% {
+        transform: translate3d(3px, 0, 0);
+      }
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      display: block;
+      border-radius: 16px;
+      background: linear-gradient(180deg, var(--screen-1) 0%, var(--screen-2) 100%);
+    }
+
+    .controls {
+      margin-top: 0.95rem;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.7rem;
+    }
+
+    .difficulty-row {
+      margin-top: 0.8rem;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.45);
+      padding: 0.58rem 0.7rem;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .difficulty-row label {
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .difficulty-row select {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--ink);
+      padding: 0.4rem 0.58rem;
+      font: inherit;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .difficulty-row select:focus {
+      border-color: rgba(34, 211, 238, 0.95);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25);
+    }
+
+    .difficulty-tip {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+    }
+
+    .record-tools {
+      margin-top: 0.8rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .record-query {
+      grid-column: 1 / -1;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.45);
+      padding: 0.5rem 0.62rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .record-query label {
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .record-query select {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--ink);
+      padding: 0.35rem 0.54rem;
+      font: inherit;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .record-query select:focus {
+      border-color: rgba(34, 211, 238, 0.95);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25);
+    }
+
+    .records-panel {
+      margin-top: 0.75rem;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 0.58rem;
+      display: none;
+    }
+
+    .records-panel.show {
+      display: block;
+    }
+
+    .records-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #cbd5e1;
+      margin-bottom: 0.45rem;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .records-meta {
+      display: flex;
+      gap: 0.7rem;
+      align-items: center;
+      color: #a9c4eb;
+      font-size: 0.86rem;
+    }
+
+    .records-table-wrap {
+      max-height: 220px;
+      overflow: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .records-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .records-table th,
+    .records-table td {
+      text-align: left;
+      padding: 0.42rem 0.48rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      color: #dbeafe;
+      white-space: nowrap;
+    }
+
+    .records-table .check-cell {
+      width: 44px;
+      text-align: center;
+      padding-left: 0.32rem;
+      padding-right: 0.32rem;
+    }
+
+    .records-table input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #22d3ee;
+      cursor: pointer;
+    }
+
+    .records-table th {
+      position: sticky;
+      top: 0;
+      background: rgba(15, 23, 42, 0.96);
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .records-table .empty-row td {
+      text-align: center;
+      color: #93a4bf;
+      padding: 0.8rem 0.45rem;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 0.68rem 0.8rem;
+      font: inherit;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #03242b;
+      background: linear-gradient(135deg, var(--cyan-1), var(--cyan-2));
+      box-shadow:
+        0 8px 26px rgba(34, 211, 238, 0.38),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.33);
+      cursor: pointer;
+      transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(0.94);
+      box-shadow:
+        0 12px 30px rgba(34, 211, 238, 0.55),
+        0 0 16px rgba(34, 211, 238, 0.45);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+      box-shadow: none;
+    }
+
+    .touch-pad {
+      margin-top: 0.8rem;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .touch-pad .ghost {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .message {
+      margin: 0.9rem 0 0;
+      text-align: center;
+      color: #cbd5e1;
+      min-height: 1.5rem;
+    }
+
+    .fallback-note {
+      margin-top: 0.6rem;
+      text-align: center;
+      color: #fda4af;
+      font-size: 0.9rem;
+      display: block;
+    }
+
+    .gameover-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 30;
+      background: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+
+    .gameover-modal.show {
+      display: flex;
+    }
+
+    .gameover-card {
+      width: min(560px, 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      padding: 1rem 1rem 1.05rem;
+      box-shadow:
+        0 20px 65px rgba(2, 8, 23, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(34, 211, 238, 0.2), rgba(34, 211, 238, 0.02) 46%),
+        radial-gradient(circle at 83% 82%, rgba(217, 70, 239, 0.2), rgba(217, 70, 239, 0.02) 44%),
+        linear-gradient(180deg, #13203a 0%, var(--bg-base) 100%);
+    }
+
+    .gameover-card h3 {
+      margin: 0;
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      letter-spacing: 0.08em;
+      font-weight: 800;
+      color: #f1f5f9;
+      text-align: center;
+    }
+
+    .gameover-text {
+      margin: 0.65rem 0 0;
+      color: #c6d6f3;
+      line-height: 1.6;
+    }
+
+    .gameover-actions {
+      margin-top: 0.9rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 0.7rem;
+      }
+
+      .glass-panel {
+        padding: 0.9rem;
+        border-radius: 18px;
+      }
+
+      .stats,
+      .controls,
+      .touch-pad,
+      .record-tools {
+        gap: 0.45rem;
+      }
+
+      .record-tools {
+        grid-template-columns: 1fr;
+      }
+
+      .record-query {
+        grid-column: auto;
+      }
+
+      .stat-item {
+        padding: 0.5rem;
+        font-size: 0.92rem;
+      }
+
+      button {
+        padding: 0.58rem 0.6rem;
+        font-size: 0.92rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-orb orb-cyan" aria-hidden="true"></div>
+  <div class="bg-orb orb-fuchsia" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <section class="glass-panel" aria-label="贪吃蛇游戏面板">
+      <header class="panel-header">
+        <h1>霓虹贪吃蛇</h1>
+        <p>方向键 / WASD 控制移动，吃掉能量块，避开墙壁和自己。</p>
+      </header>
+
+      <section class="stats" aria-label="游戏状态">
+        <div class="stat-item">
+          <span class="label">得分</span>
+          <span id="score">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="label">最高分</span>
+          <span id="best">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="label">状态</span>
+          <span id="stateText">就绪</span>
+        </div>
+        <div class="stat-item">
+          <span class="label">难度</span>
+          <span id="difficultyText">中</span>
+        </div>
+      </section>
+
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" width="480" height="480" aria-label="贪吃蛇游戏画布"></canvas>
+      </div>
+
+      <section class="controls" aria-label="游戏控制">
+        <button id="startBtn" type="button">开始</button>
+        <button id="pauseBtn" type="button">暂停</button>
+        <button id="restartBtn" type="button">重开</button>
+      </section>
+
+      <section class="difficulty-row" aria-label="难度设置">
+        <label for="difficultySelect">速度难度</label>
+        <select id="difficultySelect">
+          <option value="low">低</option>
+          <option value="medium" selected>中</option>
+          <option value="high">高</option>
+        </select>
+        <span class="difficulty-tip">难度越高，蛇更快，且食物更容易刷在边界。</span>
+      </section>
+
+      <section class="record-tools" aria-label="记录查询">
+        <button id="toggleRecordsBtn" type="button">查看记录</button>
+        <button id="deleteSelectedBtn" type="button" disabled>删除选中</button>
+        <button id="clearRecordsBtn" type="button">清空全部</button>
+        <div class="record-query">
+          <label for="recordFilter">筛选难度</label>
+          <select id="recordFilter">
+            <option value="all" selected>全部</option>
+            <option value="low">低</option>
+            <option value="medium">中</option>
+            <option value="high">高</option>
+          </select>
+        </div>
+      </section>
+
+      <section id="recordsPanel" class="records-panel" aria-label="对局记录">
+        <div class="records-head">
+          <strong>历史对局</strong>
+          <div class="records-meta">
+            <span id="recordCount">0 条</span>
+            <span id="selectedCount">已选 0 条</span>
+          </div>
+        </div>
+        <div class="records-table-wrap">
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th class="check-cell"><input id="selectAllRecords" type="checkbox" aria-label="全选记录" /></th>
+                <th>序号</th>
+                <th>时间</th>
+                <th>得分</th>
+                <th>难度</th>
+                <th>时长</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody">
+              <tr class="empty-row">
+                <td colspan="6">暂无记录</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="touch-pad" aria-label="方向控制">
+        <button class="ghost" type="button" aria-hidden="true">x</button>
+        <button id="upBtn" type="button">上</button>
+        <button class="ghost" type="button" aria-hidden="true">x</button>
+        <button id="leftBtn" type="button">左</button>
+        <button id="downBtn" type="button">下</button>
+        <button id="rightBtn" type="button">右</button>
+      </section>
+
+      <p id="message" class="message">点击“开始”即可开始游戏。</p>
+      <p id="fallbackNote" class="fallback-note">如果按钮无响应，请在浏览器标签页中打开本页面，而不是静态预览。</p>
+    </section>
+  </main>
+
+  <section id="gameOverModal" class="gameover-modal" aria-hidden="true" aria-label="游戏结束弹窗">
+    <div class="gameover-card">
+      <h3>GAME OVER</h3>
+      <p id="gameOverText" class="gameover-text">本局已结束。</p>
+      <div class="gameover-actions">
+        <button id="modalRestartBtn" type="button">再来一局</button>
+        <button id="modalCloseBtn" type="button">关闭弹窗</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const canvasFrame = document.querySelector(".canvas-frame");
+
+      const scoreEl = document.getElementById("score");
+      const bestEl = document.getElementById("best");
+      const stateTextEl = document.getElementById("stateText");
+      const difficultyTextEl = document.getElementById("difficultyText");
+      const messageEl = document.getElementById("message");
+      const fallbackNote = document.getElementById("fallbackNote");
+      const gameOverModal = document.getElementById("gameOverModal");
+      const gameOverText = document.getElementById("gameOverText");
+      const modalRestartBtn = document.getElementById("modalRestartBtn");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+      const startBtn = document.getElementById("startBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const difficultySelect = document.getElementById("difficultySelect");
+      const toggleRecordsBtn = document.getElementById("toggleRecordsBtn");
+      const deleteSelectedBtn = document.getElementById("deleteSelectedBtn");
+      const clearRecordsBtn = document.getElementById("clearRecordsBtn");
+      const recordFilter = document.getElementById("recordFilter");
+      const recordsPanel = document.getElementById("recordsPanel");
+      const recordCount = document.getElementById("recordCount");
+      const selectedCount = document.getElementById("selectedCount");
+      const selectAllRecords = document.getElementById("selectAllRecords");
+      const recordsBody = document.getElementById("recordsBody");
+
+      const upBtn = document.getElementById("upBtn");
+      const leftBtn = document.getElementById("leftBtn");
+      const downBtn = document.getElementById("downBtn");
+      const rightBtn = document.getElementById("rightBtn");
+
+      const CELL_SIZE = 20;
+      const COLS = canvas.width / CELL_SIZE;
+      const ROWS = canvas.height / CELL_SIZE;
+
+      const GAME_STATE = {
+        READY: "就绪",
+        RUNNING: "进行中",
+        PAUSED: "暂停中",
+        GAME_OVER: "游戏结束",
+      };
+
+      const DIFFICULTY_RULES = {
+        low: { label: "低", start: 186, min: 120, step: 1.8, burst: 2, edgeFoodChance: 0.2 },
+        medium: { label: "中", start: 145, min: 76, step: 2.6, burst: 3, edgeFoodChance: 0.45 },
+        high: { label: "高", start: 112, min: 58, step: 3.4, burst: 4, edgeFoodChance: 0.72 },
+      };
+
+      const RECORDS_KEY = "snakeGameRecords";
+      const MAX_RECORDS = 120;
+
+      const state = {
+        gameState: GAME_STATE.READY,
+        difficulty: "medium",
+        score: 0,
+        best: Number(localStorage.getItem("snakeBestScore") || 0),
+        snake: [],
+        direction: { x: 1, y: 0 },
+        nextDirection: { x: 1, y: 0 },
+        food: { x: 0, y: 0 },
+        accumulator: 0,
+        moveIntervalMs: DIFFICULTY_RULES.medium.start,
+        playTimeMs: 0,
+        selectedRecordIds: new Set(),
+        lastFrame: 0,
+      };
+
+      function getDifficultyRule() {
+        return DIFFICULTY_RULES[state.difficulty] || DIFFICULTY_RULES.medium;
+      }
+
+      function recalcMoveIntervalByLength() {
+        const rule = getDifficultyRule();
+        const extraLength = Math.max(0, state.snake.length - 3);
+        const linearDrop = extraLength * rule.step;
+        const burstDrop = Math.floor(extraLength / 6) * rule.burst;
+        state.moveIntervalMs = Math.max(rule.min, rule.start - linearDrop - burstDrop);
+      }
+
+      function initGameData() {
+        state.score = 0;
+        state.accumulator = 0;
+        state.moveIntervalMs = getDifficultyRule().start;
+        state.playTimeMs = 0;
+        state.direction = { x: 1, y: 0 };
+        state.nextDirection = { x: 1, y: 0 };
+
+        const centerX = Math.floor(COLS / 2);
+        const centerY = Math.floor(ROWS / 2);
+        state.snake = [
+          { x: centerX, y: centerY },
+          { x: centerX - 1, y: centerY },
+          { x: centerX - 2, y: centerY },
+        ];
+
+        recalcMoveIntervalByLength();
+        spawnFood();
+        syncHud();
+      }
+
+      function syncHud() {
+        scoreEl.textContent = String(state.score);
+        bestEl.textContent = String(state.best);
+        stateTextEl.textContent = state.gameState;
+        difficultyTextEl.textContent = getDifficultyRule().label;
+      }
+
+      function setMessage(text) {
+        messageEl.textContent = text;
+      }
+
+      function showGameOverModal() {
+        if (!gameOverModal || !gameOverText) {
+          return;
+        }
+        gameOverText.textContent = `最终得分 ${state.score}，难度 ${getDifficultyRule().label}，时长 ${formatDuration(state.playTimeMs)}。`;
+        gameOverModal.classList.add("show");
+        gameOverModal.setAttribute("aria-hidden", "false");
+      }
+
+      function hideGameOverModal() {
+        if (!gameOverModal) {
+          return;
+        }
+        gameOverModal.classList.remove("show");
+        gameOverModal.setAttribute("aria-hidden", "true");
+      }
+
+      function triggerGameOverShake() {
+        if (!canvasFrame) {
+          return;
+        }
+        canvasFrame.classList.remove("hit-shake");
+        void canvasFrame.offsetWidth;
+        canvasFrame.classList.add("hit-shake");
+      }
+
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(RECORDS_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(parsed)) {
+            return [];
+          }
+
+          let changed = false;
+          const normalized = parsed.map((item) => {
+            const hasId = item && typeof item.id === "string" && item.id.length > 0;
+            if (hasId) {
+              return item;
+            }
+            changed = true;
+            return {
+              ...item,
+              id: createRecordId(),
+            };
+          });
+
+          if (changed) {
+            saveRecords(normalized);
+          }
+
+          return normalized;
+        } catch {
+          return [];
+        }
+      }
+
+      function saveRecords(records) {
+        localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+      }
+
+      function formatDuration(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const minutes = String(Math.floor(totalSec / 60)).padStart(2, "0");
+        const seconds = String(totalSec % 60).padStart(2, "0");
+        return `${minutes}:${seconds}`;
+      }
+
+      function formatRecordTime(time) {
+        const date = new Date(time);
+        if (Number.isNaN(date.getTime())) {
+          return "-";
+        }
+        return date.toLocaleString("zh-CN", { hour12: false });
+      }
+
+      function createRecordId() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return window.crypto.randomUUID();
+        }
+        return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      function getFilteredRecords(records) {
+        const filter = recordFilter.value;
+        return filter === "all"
+          ? records
+          : records.filter((item) => item.difficulty === filter);
+      }
+
+      function renderRecords() {
+        const allRecords = loadRecords();
+        const filteredRecords = getFilteredRecords(allRecords);
+
+        const validIdSet = new Set(allRecords.map((item) => item.id));
+        for (const id of Array.from(state.selectedRecordIds)) {
+          if (!validIdSet.has(id)) {
+            state.selectedRecordIds.delete(id);
+          }
+        }
+
+        const selectedInView = filteredRecords.filter((item) => state.selectedRecordIds.has(item.id)).length;
+
+        recordCount.textContent = `${filteredRecords.length} 条`;
+        selectedCount.textContent = `已选 ${state.selectedRecordIds.size} 条`;
+        deleteSelectedBtn.disabled = state.selectedRecordIds.size === 0;
+
+        selectAllRecords.checked = filteredRecords.length > 0 && selectedInView === filteredRecords.length;
+        selectAllRecords.indeterminate = selectedInView > 0 && selectedInView < filteredRecords.length;
+
+        if (filteredRecords.length === 0) {
+          recordsBody.innerHTML = "<tr class=\"empty-row\"><td colspan=\"6\">暂无记录</td></tr>";
+          return;
+        }
+
+        recordsBody.innerHTML = filteredRecords.map((item, index) => {
+          const difficultyLabel = DIFFICULTY_RULES[item.difficulty]?.label || "-";
+          const checked = state.selectedRecordIds.has(item.id) ? "checked" : "";
+          return `<tr>
+            <td class="check-cell"><input class="record-check" type="checkbox" data-id="${item.id}" ${checked} /></td>
+            <td>${index + 1}</td>
+            <td>${formatRecordTime(item.playedAt)}</td>
+            <td>${item.score}</td>
+            <td>${difficultyLabel}</td>
+            <td>${formatDuration(item.durationMs)}</td>
+          </tr>`;
+        }).join("");
+      }
+
+      function addGameRecord() {
+        const records = loadRecords();
+        records.unshift({
+          id: createRecordId(),
+          playedAt: new Date().toISOString(),
+          score: state.score,
+          difficulty: state.difficulty,
+          durationMs: state.playTimeMs,
+        });
+
+        if (records.length > MAX_RECORDS) {
+          records.length = MAX_RECORDS;
+        }
+
+        saveRecords(records);
+        renderRecords();
+      }
+
+      function spawnFood() {
+        const rule = getDifficultyRule();
+        const edgeCells = [];
+        const innerCells = [];
+
+        for (let y = 0; y < ROWS; y += 1) {
+          for (let x = 0; x < COLS; x += 1) {
+            const occupied = state.snake.some((segment) => segment.x === x && segment.y === y);
+            if (occupied) {
+              continue;
+            }
+
+            const isEdge = x === 0 || x === COLS - 1 || y === 0 || y === ROWS - 1;
+            if (isEdge) {
+              edgeCells.push({ x, y });
+            } else {
+              innerCells.push({ x, y });
+            }
+          }
+        }
+
+        const preferEdge = Math.random() < rule.edgeFoodChance;
+        let pool = [];
+
+        if (preferEdge && edgeCells.length > 0) {
+          pool = edgeCells;
+        } else if (!preferEdge && innerCells.length > 0) {
+          pool = innerCells;
+        } else {
+          pool = edgeCells.length > 0 ? edgeCells : innerCells;
+        }
+
+        const picked = pool[randomInt(0, pool.length - 1)];
+        state.food = { x: picked.x, y: picked.y };
+      }
+
+      function startGame() {
+        if (state.gameState === GAME_STATE.RUNNING) {
+          return;
+        }
+        hideGameOverModal();
+        if (state.gameState === GAME_STATE.READY || state.gameState === GAME_STATE.GAME_OVER) {
+          initGameData();
+        }
+        state.gameState = GAME_STATE.RUNNING;
+        pauseBtn.disabled = false;
+        setMessage(`当前为${getDifficultyRule().label}难度，蛇越长速度越快。`);
+        syncHud();
+      }
+
+      function togglePause() {
+        if (state.gameState === GAME_STATE.RUNNING) {
+          state.gameState = GAME_STATE.PAUSED;
+          setMessage("已暂停，再次点击“暂停”可继续。");
+          syncHud();
+          return;
+        }
+        if (state.gameState === GAME_STATE.PAUSED) {
+          state.gameState = GAME_STATE.RUNNING;
+          setMessage("继续游戏。");
+          syncHud();
+        }
+      }
+
+      function restartGame() {
+        hideGameOverModal();
+        initGameData();
+        state.gameState = GAME_STATE.RUNNING;
+        pauseBtn.disabled = false;
+        setMessage(`已重新开始，当前难度：${getDifficultyRule().label}。`);
+        syncHud();
+      }
+
+      function endGame() {
+        state.gameState = GAME_STATE.GAME_OVER;
+        if (state.score > state.best) {
+          state.best = state.score;
+          localStorage.setItem("snakeBestScore", String(state.best));
+        }
+        triggerGameOverShake();
+        showGameOverModal();
+        addGameRecord();
+        pauseBtn.disabled = true;
+        setMessage(`游戏结束，最终得分：${state.score}。点击“开始”或“重开”。`);
+        syncHud();
+      }
+
+      function setDirection(x, y) {
+        state.nextDirection = { x, y };
+      }
+
+      function update(deltaMs) {
+        if (state.gameState !== GAME_STATE.RUNNING) {
+          return;
+        }
+
+        state.playTimeMs += deltaMs;
+        state.accumulator += deltaMs;
+        while (state.accumulator >= state.moveIntervalMs) {
+          state.accumulator -= state.moveIntervalMs;
+          stepSnake();
+          if (state.gameState !== GAME_STATE.RUNNING) {
+            break;
+          }
+        }
+      }
+
+      function stepSnake() {
+        const isReverse =
+          state.nextDirection.x === -state.direction.x &&
+          state.nextDirection.y === -state.direction.y;
+        if (!isReverse) {
+          state.direction = { ...state.nextDirection };
+        }
+
+        const head = state.snake[0];
+        const newHead = {
+          x: head.x + state.direction.x,
+          y: head.y + state.direction.y,
+        };
+
+        const hitWall =
+          newHead.x < 0 ||
+          newHead.x >= COLS ||
+          newHead.y < 0 ||
+          newHead.y >= ROWS;
+
+        const hitSelf = state.snake.some(
+          (segment) => segment.x === newHead.x && segment.y === newHead.y
+        );
+
+        if (hitWall || hitSelf) {
+          endGame();
+          return;
+        }
+
+        state.snake.unshift(newHead);
+
+        if (newHead.x === state.food.x && newHead.y === state.food.y) {
+          state.score += 10;
+          recalcMoveIntervalByLength();
+          spawnFood();
+          setMessage("吃到了，继续保持。");
+        } else {
+          state.snake.pop();
+        }
+
+        syncHud();
+      }
+
+      function drawBackdrop() {
+        const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        g.addColorStop(0, "#101b31");
+        g.addColorStop(1, "#0b1324");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      function drawGrid() {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.lineWidth = 1;
+
+        for (let x = 0; x <= canvas.width; x += CELL_SIZE) {
+          ctx.beginPath();
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, canvas.height);
+          ctx.stroke();
+        }
+
+        for (let y = 0; y <= canvas.height; y += CELL_SIZE) {
+          ctx.beginPath();
+          ctx.moveTo(0, y + 0.5);
+          ctx.lineTo(canvas.width, y + 0.5);
+          ctx.stroke();
+        }
+      }
+
+      function roundRect(target, x, y, width, height, radius) {
+        target.beginPath();
+        target.moveTo(x + radius, y);
+        target.arcTo(x + width, y, x + width, y + height, radius);
+        target.arcTo(x + width, y + height, x, y + height, radius);
+        target.arcTo(x, y + height, x, y, radius);
+        target.arcTo(x, y, x + width, y, radius);
+        target.closePath();
+      }
+
+      function drawSnake() {
+        state.snake.forEach((segment, index) => {
+          const isHead = index === 0;
+          const hue = isHead ? 186 : 198;
+          const light = isHead ? 62 : 54;
+          ctx.fillStyle = `hsl(${hue} 88% ${light}%)`;
+
+          const px = segment.x * CELL_SIZE;
+          const py = segment.y * CELL_SIZE;
+          roundRect(ctx, px + 2, py + 2, CELL_SIZE - 4, CELL_SIZE - 4, 5);
+          ctx.fill();
+
+          if (isHead) {
+            ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+            const eyeBaseX = state.direction.x > 0 ? 11 : state.direction.x < 0 ? 6 : 6;
+            const eyeBaseY = state.direction.y > 0 ? 11 : state.direction.y < 0 ? 6 : 6;
+            const eyeGapX = state.direction.y === 0 ? 0 : 8;
+            const eyeGapY = state.direction.x === 0 ? 0 : 8;
+            ctx.fillRect(px + eyeBaseX, py + eyeBaseY, 2.2, 2.2);
+            ctx.fillRect(px + eyeBaseX + eyeGapX, py + eyeBaseY + eyeGapY, 2.2, 2.2);
+          }
+        });
+      }
+
+      function drawFood() {
+        const px = state.food.x * CELL_SIZE;
+        const py = state.food.y * CELL_SIZE;
+        ctx.save();
+        ctx.shadowColor = "rgba(217, 70, 239, 0.85)";
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = "#d946ef";
+        roundRect(ctx, px + 3, py + 3, CELL_SIZE - 6, CELL_SIZE - 6, 6);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function render() {
+        drawBackdrop();
+        drawGrid();
+        drawFood();
+        drawSnake();
+      }
+
+      function gameLoop(timestamp) {
+        if (!state.lastFrame) {
+          state.lastFrame = timestamp;
+        }
+        const deltaMs = Math.min(50, timestamp - state.lastFrame);
+        state.lastFrame = timestamp;
+        update(deltaMs);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      window.addEventListener("keydown", (event) => {
+        const key = event.key.toLowerCase();
+        if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", " "].includes(key)) {
+          event.preventDefault();
+        }
+
+        if (key === " ") {
+          togglePause();
+          return;
+        }
+
+        if (key === "arrowup" || key === "w") setDirection(0, -1);
+        if (key === "arrowdown" || key === "s") setDirection(0, 1);
+        if (key === "arrowleft" || key === "a") setDirection(-1, 0);
+        if (key === "arrowright" || key === "d") setDirection(1, 0);
+      });
+
+      upBtn.addEventListener("click", () => setDirection(0, -1));
+      leftBtn.addEventListener("click", () => setDirection(-1, 0));
+      downBtn.addEventListener("click", () => setDirection(0, 1));
+      rightBtn.addEventListener("click", () => setDirection(1, 0));
+
+      startBtn.addEventListener("click", startGame);
+      pauseBtn.addEventListener("click", togglePause);
+      restartBtn.addEventListener("click", restartGame);
+      difficultySelect.addEventListener("change", () => {
+        state.difficulty = difficultySelect.value;
+        recalcMoveIntervalByLength();
+        if (state.gameState === GAME_STATE.RUNNING || state.gameState === GAME_STATE.PAUSED) {
+          setMessage(`难度已切换为${getDifficultyRule().label}，会随长度增长逐步提速。`);
+        } else {
+          setMessage(`当前难度：${getDifficultyRule().label}，点击“开始”进入游戏。`);
+        }
+        syncHud();
+      });
+      recordFilter.addEventListener("change", () => {
+        state.selectedRecordIds.clear();
+        renderRecords();
+      });
+
+      selectAllRecords.addEventListener("change", () => {
+        const filteredRecords = getFilteredRecords(loadRecords());
+        if (selectAllRecords.checked) {
+          filteredRecords.forEach((item) => state.selectedRecordIds.add(item.id));
+        } else {
+          filteredRecords.forEach((item) => state.selectedRecordIds.delete(item.id));
+        }
+        renderRecords();
+      });
+
+      recordsBody.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement) || !target.classList.contains("record-check")) {
+          return;
+        }
+
+        const id = target.dataset.id;
+        if (!id) {
+          return;
+        }
+
+        if (target.checked) {
+          state.selectedRecordIds.add(id);
+        } else {
+          state.selectedRecordIds.delete(id);
+        }
+        renderRecords();
+      });
+
+      deleteSelectedBtn.addEventListener("click", () => {
+        if (state.selectedRecordIds.size === 0) {
+          setMessage("请先勾选要删除的记录。");
+          return;
+        }
+
+        const ok = window.confirm(`确认删除选中的 ${state.selectedRecordIds.size} 条记录吗？`);
+        if (!ok) {
+          return;
+        }
+
+        const selected = state.selectedRecordIds;
+        const records = loadRecords().filter((item) => !selected.has(item.id));
+        saveRecords(records);
+        state.selectedRecordIds.clear();
+        renderRecords();
+        setMessage("已删除选中记录。");
+      });
+
+      toggleRecordsBtn.addEventListener("click", () => {
+        const opened = recordsPanel.classList.toggle("show");
+        toggleRecordsBtn.textContent = opened ? "收起记录" : "查看记录";
+        if (opened) {
+          renderRecords();
+        }
+      });
+      clearRecordsBtn.addEventListener("click", () => {
+        const records = loadRecords();
+        if (records.length === 0) {
+          setMessage("当前没有可清空的记录。");
+          return;
+        }
+        const ok = window.confirm("确认清空所有历史对局记录吗？");
+        if (!ok) {
+          return;
+        }
+        localStorage.removeItem(RECORDS_KEY);
+        state.selectedRecordIds.clear();
+        renderRecords();
+        setMessage("记录已清空。");
+      });
+
+      modalRestartBtn.addEventListener("click", restartGame);
+      modalCloseBtn.addEventListener("click", hideGameOverModal);
+
+      initGameData();
+      difficultySelect.value = state.difficulty;
+      pauseBtn.disabled = true;
+      syncHud();
+      renderRecords();
+      render();
+      requestAnimationFrame(gameLoop);
+
+      // If JS runs, hide the static fallback guidance.
+      fallbackNote.style.display = "none";
+    })();
+  </script>
+  <noscript>
+    <style>
+      #fallbackNote {
+        display: block;
+      }
+    </style>
+  </noscript>
+</body>
+</html>

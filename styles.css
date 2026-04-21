@@ -1,0 +1,213 @@
+:root {
+  --bg-base: #0f172a;
+  --panel-bg: rgba(15, 23, 42, 0.56);
+  --panel-border: rgba(148, 163, 184, 0.24);
+  --ink: #e2e8f0;
+  --ink-soft: #94a3b8;
+  --cyan-1: #22d3ee;
+  --cyan-2: #06b6d4;
+  --fuchsia-1: #d946ef;
+  --fuchsia-2: #a21caf;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: "Outfit", "Segoe UI", sans-serif;
+  background: var(--bg-base);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 1rem;
+}
+
+.bg-orb {
+  position: fixed;
+  width: min(46vw, 560px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(72px);
+  z-index: -1;
+  opacity: 0.58;
+  animation: drift 18s ease-in-out infinite;
+}
+
+.orb-cyan {
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.85), rgba(34, 211, 238, 0.08) 70%);
+  top: -10%;
+  left: -8%;
+}
+
+.orb-fuchsia {
+  background: radial-gradient(circle, rgba(217, 70, 239, 0.85), rgba(217, 70, 239, 0.08) 70%);
+  right: -10%;
+  bottom: -12%;
+  animation-delay: -9s;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -20px, 0) scale(1.08);
+  }
+}
+
+.app-shell {
+  width: min(760px, 100%);
+}
+
+.glass-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 24px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 24px 70px rgba(2, 8, 23, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 1.1rem 1.2rem 1.2rem;
+}
+
+.panel-header h1 {
+  margin: 0;
+  line-height: 1.1;
+  font-size: clamp(1.9rem, 4.8vw, 2.9rem);
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, var(--cyan-1), var(--fuchsia-1));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.panel-header p {
+  margin: 0.5rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.98rem;
+}
+
+.stats {
+  margin-top: 0.95rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.stat-item {
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 14px;
+  padding: 0.6rem 0.7rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1rem;
+}
+
+.label {
+  color: var(--ink-soft);
+}
+
+.canvas-frame {
+  margin-top: 0.95rem;
+  padding: 2px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.85), rgba(217, 70, 239, 0.72));
+  box-shadow:
+    0 0 0 1px rgba(148, 163, 184, 0.22),
+    0 16px 44px rgba(14, 116, 144, 0.28);
+}
+
+canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #111c34 0%, #0d1426 100%);
+}
+
+.controls {
+  margin-top: 0.95rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 0.68rem 0.8rem;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #03242b;
+  background: linear-gradient(135deg, var(--cyan-1), var(--cyan-2));
+  box-shadow:
+    0 8px 26px rgba(34, 211, 238, 0.38),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.33);
+  cursor: pointer;
+  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  filter: brightness(0.94);
+  box-shadow:
+    0 12px 30px rgba(34, 211, 238, 0.55),
+    0 0 16px rgba(34, 211, 238, 0.45);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+.message {
+  margin: 0.95rem 0 0;
+  text-align: center;
+  color: #cbd5e1;
+  min-height: 1.5rem;
+}
+
+@media (max-width: 760px) {
+  body {
+    padding: 0.7rem;
+  }
+
+  .glass-panel {
+    padding: 0.9rem;
+    border-radius: 18px;
+  }
+
+  .stats,
+  .controls {
+    gap: 0.45rem;
+  }
+
+  .stat-item {
+    padding: 0.5rem;
+    font-size: 0.92rem;
+  }
+
+  button {
+    padding: 0.58rem 0.6rem;
+    font-size: 0.92rem;
+  }
+}
